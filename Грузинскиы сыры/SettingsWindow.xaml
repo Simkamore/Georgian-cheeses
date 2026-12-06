@@ -2,7 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Настройки"
-        Height="260" Width="360"
+        Height="290" Width="380"
         WindowStartupLocation="CenterOwner"
         ResizeMode="NoResize"
         Background="#FAFAFA">
@@ -16,6 +16,7 @@
             <Setter Property="Background" Value="White"/>
             <Setter Property="BorderBrush" Value="#DDD"/>
             <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Cursor" Value="Hand"/>
         </Style>
     </Window.Resources>
 
@@ -29,17 +30,10 @@
                        FontSize="16" FontWeight="Bold"
                        Margin="0,0,0,16"/>
 
-            <Button Content="Очистить тиры (вернуть в пул)"
+            <Button Content="Очистить тиры"
                     Click="ClearTiers_Click"/>
-            <Button Content="Очистить всё (удалить безвозвратно)"
+            <Button Content="Удалить все изображения"
                     Click="ClearAll_Click"/>
-
-            <TextBlock Text="Очистка тиров перемещает картинки обратно в пул — данные сохраняются. Очистка всего удаляет все картинки."
-                       TextWrapping="Wrap"
-                       FontSize="11"
-                       Foreground="Gray"
-                       Margin="0,10,0,16"/>
-
             <Button Content="Закрыть"
                     Click="Close_Click"
                     Margin="0"/>

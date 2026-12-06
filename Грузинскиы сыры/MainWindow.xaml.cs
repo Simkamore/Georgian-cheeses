@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Windows;
 using System.Windows.Input;
+using System.Windows.Media;
 using Microsoft.Win32;
 using Грузинский_сыры.Models;
 using Грузинский_сыры.ViewModels;
@@ -13,6 +14,11 @@ namespace Грузинский_сыры
 
         private Point _dragStartPoint;
         private bool _dragStarted;
+
+        private static readonly Brush TrashNormalBg = Brushes.White;
+        private static readonly Brush TrashNormalFg = new SolidColorBrush(Color.FromRgb(229, 115, 115));
+        private static readonly Brush TrashHoverBg = new SolidColorBrush(Color.FromRgb(229, 115, 115));
+        private static readonly Brush TrashHoverFg = Brushes.White;
 
         public MainWindow()
         {
@@ -45,10 +51,7 @@ namespace Грузинский_сыры
 
         private void Settings_Click(object sender, RoutedEventArgs e)
         {
-            var settings = new SettingsWindow(_viewModel)
-            {
-                Owner = this
-            };
+            var settings = new SettingsWindow(_viewModel) { Owner = this };
             settings.ShowDialog();
         }
 
@@ -105,10 +108,30 @@ namespace Грузинский_сыры
             _viewModel.MoveImageToPool(img);
         }
 
+        private void Trash_DragEnter(object sender, DragEventArgs e)
+        {
+            if (!e.Data.GetDataPresent(typeof(DishImage))) return;
+            TrashBorder.Background = TrashHoverBg;
+            TrashIconText.Foreground = TrashHoverFg;
+        }
+
+        private void Trash_DragLeave(object sender, DragEventArgs e)
+        {
+            ResetTrashAppearance();
+        }
+
         private void Trash_Drop(object sender, DragEventArgs e)
         {
+            ResetTrashAppearance();
+
             if (e.Data.GetData(typeof(DishImage)) is not DishImage img) return;
             _viewModel.RemoveImage(img);
+        }
+
+        private void ResetTrashAppearance()
+        {
+            TrashBorder.Background = TrashNormalBg;
+            TrashIconText.Foreground = TrashNormalFg;
         }
     }
 }
