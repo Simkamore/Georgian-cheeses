@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
 using Microsoft.Win32;
+using Грузинский_сыры.Helpers;
 using Грузинский_сыры.Models;
 using Грузинский_сыры.ViewModels;
 
@@ -24,7 +25,17 @@ namespace Грузинский_сыры
         {
             InitializeComponent();
             _viewModel = new MainViewModel();
+
+            // Подписываемся на событие перемещения (Лаба 5)
+            _viewModel.ImageMoved += ViewModel_ImageMoved;
+
             DataContext = _viewModel;
+        }
+
+        private void ViewModel_ImageMoved(object? sender, ImageMovedEventArgs e)
+        {
+            // Обновляем заголовок окна при перемещении картинки
+            this.Title = $"Тир-лист грузинской кухни | {e.Image.FileName} перемещен в {e.Destination}";
         }
 
         private void OpenFiles_Click(object sender, RoutedEventArgs e)
@@ -132,6 +143,13 @@ namespace Грузинский_сыры
         {
             TrashBorder.Background = TrashNormalBg;
             TrashIconText.Foreground = TrashNormalFg;
+        }
+
+        // Сохраняем данные при закрытии программы
+        protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
+        {
+            base.OnClosing(e);
+            _viewModel.SaveData();
         }
     }
 }

@@ -5,8 +5,9 @@ namespace Грузинский_сыры.Models
 {
     public class DishImage : ViewModelBase
     {
-        public string FilePath { get; set; } = "";
-        public string FileName { get; set; } = "";
+        public string FileName { get; set; } = string.Empty;
+        public string FilePath { get; set; } = string.Empty;
+
         public BitmapImage? Image { get; set; }
 
         private bool _isSelected;

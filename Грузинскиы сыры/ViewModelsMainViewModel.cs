@@ -7,12 +7,21 @@ using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using Грузинский_сыры.Helpers;
+using Грузинский_сыры.Interfaces;
 using Грузинский_сыры.Models;
+using Грузинский_сыры.Services;
 
 namespace Грузинский_сыры.ViewModels
 {
     public class MainViewModel : ViewModelBase
     {
+        
+        private readonly ISaveList<TierListDto> _saver;
+        private readonly string _savePath = "tierlist_save.json";
+
+        
+        public event EventHandler<ImageMovedEventArgs>? ImageMoved;
+
         public ObservableCollection<DishImage> Pool { get; } = new();
         public ObservableCollection<Tier> Tiers { get; } = new();
 
@@ -20,6 +29,9 @@ namespace Грузинский_сыры.ViewModels
 
         public MainViewModel()
         {
+            
+            _saver = new JsonSaver();
+
             Tiers.Add(new Tier { Label = "S", Color = new SolidColorBrush(Color.FromRgb(255, 200, 200)) });
             Tiers.Add(new Tier { Label = "A", Color = new SolidColorBrush(Color.FromRgb(255, 220, 180)) });
             Tiers.Add(new Tier { Label = "B", Color = new SolidColorBrush(Color.FromRgb(255, 245, 180)) });
@@ -27,6 +39,7 @@ namespace Грузинский_сыры.ViewModels
             Tiers.Add(new Tier { Label = "D", Color = new SolidColorBrush(Color.FromRgb(200, 220, 255)) });
 
             UpdateTierLayout();
+            LoadData();
         }
 
         public void UpdateTierLayout()
@@ -35,17 +48,44 @@ namespace Грузинский_сыры.ViewModels
             {
                 bool isFirst = (i == 0);
                 bool isLast = (i == Tiers.Count - 1);
-
-                Tiers[i].CornerRadius = new CornerRadius(
-                    isFirst ? 9 : 0,
-                    isFirst ? 9 : 0,
-                    isLast ? 9 : 0,
-                    isLast ? 9 : 0);
-
-                Tiers[i].BorderThickness = isLast
-                    ? new Thickness(0)
-                    : new Thickness(0, 0, 0, 1);
+                Tiers[i].CornerRadius = new CornerRadius(isFirst ? 9 : 0, isFirst ? 9 : 0, isLast ? 9 : 0, isLast ? 9 : 0);
+                Tiers[i].BorderThickness = isLast ? new Thickness(0) : new Thickness(0, 0, 0, 1);
             }
+        }
+
+        public void SaveData()
+        {
+            var dto = new TierListDto();
+            foreach (var img in Pool) dto.PoolPaths.Add(img.FilePath);
+
+            foreach (var tier in Tiers)
+            {
+                dto.TiersData[tier.Label] = tier.Items.Select(i => i.FilePath).ToList();
+            }
+
+            _saver.Save(dto, _savePath);
+        }
+
+        private void LoadData()
+        {
+            var dto = _saver.Load(_savePath);
+
+            foreach (var path in dto.PoolPaths)
+            {
+                if (File.Exists(path)) Pool.Add(CreateDishImage(path));
+            }
+
+            foreach (var tier in Tiers)
+            {
+                if (dto.TiersData.TryGetValue(tier.Label, out var paths))
+                {
+                    foreach (var path in paths)
+                    {
+                        if (File.Exists(path)) tier.Items.Add(CreateDishImage(path));
+                    }
+                }
+            }
+            OnPropertyChanged(nameof(TotalImages));
         }
 
         public int LoadFiles(IEnumerable<string> paths)
@@ -54,14 +94,7 @@ namespace Грузинский_сыры.ViewModels
             foreach (var p in paths)
             {
                 if (!File.Exists(p)) continue;
-
-                var img = new DishImage
-                {
-                    FilePath = p,
-                    FileName = Path.GetFileName(p),
-                    Image = LoadBitmap(p)
-                };
-                Pool.Add(img);
+                Pool.Add(CreateDishImage(p));
                 added++;
             }
             OnPropertyChanged(nameof(TotalImages));
@@ -73,6 +106,9 @@ namespace Грузинский_сыры.ViewModels
             if (tier.Items.Contains(img)) return;
             RemoveFromAll(img);
             tier.Items.Add(img);
+
+            
+            ImageMoved?.Invoke(this, new ImageMovedEventArgs(img, tier.Label));
         }
 
         public void MoveImageToPool(DishImage img)
@@ -80,6 +116,8 @@ namespace Грузинский_сыры.ViewModels
             if (Pool.Contains(img)) return;
             RemoveFromAll(img);
             Pool.Add(img);
+
+            ImageMoved?.Invoke(this, new ImageMovedEventArgs(img, "Pool"));
         }
 
         public void RemoveImage(DishImage img)
@@ -111,6 +149,16 @@ namespace Грузинский_сыры.ViewModels
             foreach (var t in Tiers) t.Items.Remove(img);
         }
 
+        private DishImage CreateDishImage(string path)
+        {
+            return new DishImage
+            {
+                FilePath = path,
+                FileName = Path.GetFileName(path),
+                Image = LoadBitmap(path)
+            };
+        }
+
         private static BitmapImage? LoadBitmap(string path)
         {
             try
@@ -118,15 +166,13 @@ namespace Грузинский_сыры.ViewModels
                 var bmp = new BitmapImage();
                 bmp.BeginInit();
                 bmp.CacheOption = BitmapCacheOption.OnLoad;
+                
                 bmp.UriSource = new Uri(path, UriKind.Absolute);
                 bmp.EndInit();
                 bmp.Freeze();
                 return bmp;
             }
-            catch
-            {
-                return null;
-            }
+            catch { return null; }
         }
     }
 }
