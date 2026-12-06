@@ -1,14 +1,7 @@
 ﻿<Application x:Class="Грузинский_сыры.App"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:models="clr-namespace:Грузинский_сыры.Models"
-             xmlns:sys="clr-namespace:System;assembly=mscorlib"
              StartupUri="MainWindow.xaml">
     <Application.Resources>
-        <ObjectDataProvider x:Key="EnumValues" MethodName="GetValues" ObjectType="{x:Type sys:Enum}">
-            <ObjectDataProvider.MethodParameters>
-                <x:Type TypeName="models:TaskState" />
-            </ObjectDataProvider.MethodParameters>
-        </ObjectDataProvider>
     </Application.Resources>
 </Application>

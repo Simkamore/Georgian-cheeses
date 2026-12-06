@@ -1,76 +1,61 @@
-﻿using Грузинский_сыры.Helpers;
+﻿using System.Collections.ObjectModel;
+using System.IO;
+using System.Linq;
+using System.Windows.Media;
+using Грузинский_сыры.Helpers;
 using Грузинский_сыры.Models;
-using Грузинский_сыры.Services;
-using System.Collections.ObjectModel;
-using System.ComponentModel;
-using System.Windows.Data;
-using System.Windows.Input;
 
 namespace Грузинский_сыры.ViewModels
 {
     public class MainViewModel : ViewModelBase
     {
-        private readonly IDataService _dataService;
+        public ObservableCollection<DishImage> Pool { get; } = new();
+        public ObservableCollection<Tier> Tiers { get; } = new();
 
-        public ObservableCollection<TaskItem> AllTasks { get; set; }
-        public ICollectionView FilteredTasks { get; set; }
+        private static readonly string[] ImageExtensions =
+            { ".jpg", ".jpeg", ".png", ".bmp", ".gif" };
 
-        private TaskState? _currentFilter;
-        public TaskState? CurrentFilter
+        public MainViewModel()
         {
-            get => _currentFilter;
-            set
-            {
-                _currentFilter = value;
-                OnPropertyChanged();
-                FilteredTasks.Refresh();
-            }
+            Tiers.Add(new Tier { Label = "S", Color = new SolidColorBrush(Color.FromRgb(255, 200, 200)) });
+            Tiers.Add(new Tier { Label = "A", Color = new SolidColorBrush(Color.FromRgb(255, 220, 180)) });
+            Tiers.Add(new Tier { Label = "B", Color = new SolidColorBrush(Color.FromRgb(255, 245, 180)) });
+            Tiers.Add(new Tier { Label = "C", Color = new SolidColorBrush(Color.FromRgb(200, 240, 200)) });
+            Tiers.Add(new Tier { Label = "D", Color = new SolidColorBrush(Color.FromRgb(200, 220, 255)) });
         }
 
-        public ICommand DeleteTaskCommand { get; }
-        public ICommand ChangeStatusCommand { get; }
-
-        public MainViewModel(IDataService dataService)
+        public int LoadFolder(string path)
         {
-            _dataService = dataService;
-            AllTasks = new ObservableCollection<TaskItem>(_dataService.Load());
+            var files = Directory.GetFiles(path)
+                .Where(f => ImageExtensions.Contains(Path.GetExtension(f).ToLowerInvariant()))
+                .OrderBy(f => f)
+                .ToList();
 
-            FilteredTasks = CollectionViewSource.GetDefaultView(AllTasks);
-            FilteredTasks.Filter = FilterTasks;
+            Pool.Clear();
+            foreach (var f in files)
+                Pool.Add(new DishImage { FilePath = f, FileName = Path.GetFileName(f) });
 
-            DeleteTaskCommand = new RelayCommand(DeleteTask);
-            ChangeStatusCommand = new RelayCommand(ChangeStatus);
+            return files.Count;
         }
 
-        private bool FilterTasks(object obj)
+        public void MoveImageToTier(DishImage img, Tier tier)
         {
-            if (obj is TaskItem task)
-            {
-                if (CurrentFilter == null) return true;
-                return task.Status == CurrentFilter;
-            }
-            return false;
+            if (tier.Items.Contains(img)) return;
+            RemoveFromAll(img);
+            tier.Items.Add(img);
         }
 
-        // ИСПРАВЛЕНО: Добавлен ? после object
-        private void DeleteTask(object? param)
+        public void MoveImageToPool(DishImage img)
         {
-            if (param is TaskItem task) AllTasks.Remove(task);
+            if (Pool.Contains(img)) return;
+            RemoveFromAll(img);
+            Pool.Add(img);
         }
 
-        // ИСПРАВЛЕНО: Добавлен ? после object
-        private void ChangeStatus(object? param)
+        private void RemoveFromAll(DishImage img)
         {
-            if (param is TaskItem task)
-            {
-                if (task.Status == TaskState.Запланировано) task.Status = TaskState.ВПроцессе;
-                else if (task.Status == TaskState.ВПроцессе) task.Status = TaskState.Выполнено;
-                else task.Status = TaskState.Запланировано;
-
-                FilteredTasks.Refresh();
-            }
+            Pool.Remove(img);
+            foreach (var t in Tiers) t.Items.Remove(img);
         }
-
-        public void SaveData() => _dataService.Save(AllTasks);
     }
 }
