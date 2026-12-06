@@ -1,76 +1,132 @@
-﻿using Грузинский_сыры.Helpers;
-using Грузинский_сыры.Models;
-using Грузинский_сыры.Services;
+﻿using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
-using System.ComponentModel;
-using System.Windows.Data;
-using System.Windows.Input;
+using System.IO;
+using System.Linq;
+using System.Windows;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using Грузинский_сыры.Helpers;
+using Грузинский_сыры.Models;
 
 namespace Грузинский_сыры.ViewModels
 {
     public class MainViewModel : ViewModelBase
     {
-        private readonly IDataService _dataService;
+        public ObservableCollection<DishImage> Pool { get; } = new();
+        public ObservableCollection<Tier> Tiers { get; } = new();
 
-        public ObservableCollection<TaskItem> AllTasks { get; set; }
-        public ICollectionView FilteredTasks { get; set; }
+        public int TotalImages => Pool.Count + Tiers.Sum(t => t.Items.Count);
 
-        private TaskState? _currentFilter;
-        public TaskState? CurrentFilter
+        public MainViewModel()
         {
-            get => _currentFilter;
-            set
+            Tiers.Add(new Tier { Label = "S", Color = new SolidColorBrush(Color.FromRgb(255, 200, 200)) });
+            Tiers.Add(new Tier { Label = "A", Color = new SolidColorBrush(Color.FromRgb(255, 220, 180)) });
+            Tiers.Add(new Tier { Label = "B", Color = new SolidColorBrush(Color.FromRgb(255, 245, 180)) });
+            Tiers.Add(new Tier { Label = "C", Color = new SolidColorBrush(Color.FromRgb(200, 240, 200)) });
+            Tiers.Add(new Tier { Label = "D", Color = new SolidColorBrush(Color.FromRgb(200, 220, 255)) });
+
+            UpdateTierLayout();
+        }
+
+        public void UpdateTierLayout()
+        {
+            for (int i = 0; i < Tiers.Count; i++)
             {
-                _currentFilter = value;
-                OnPropertyChanged();
-                FilteredTasks.Refresh();
+                bool isFirst = (i == 0);
+                bool isLast = (i == Tiers.Count - 1);
+
+                Tiers[i].CornerRadius = new CornerRadius(
+                    isFirst ? 9 : 0,
+                    isFirst ? 9 : 0,
+                    isLast ? 9 : 0,
+                    isLast ? 9 : 0);
+
+                Tiers[i].BorderThickness = isLast
+                    ? new Thickness(0)
+                    : new Thickness(0, 0, 0, 1);
             }
         }
 
-        public ICommand DeleteTaskCommand { get; }
-        public ICommand ChangeStatusCommand { get; }
-
-        public MainViewModel(IDataService dataService)
+        public int LoadFiles(IEnumerable<string> paths)
         {
-            _dataService = dataService;
-            AllTasks = new ObservableCollection<TaskItem>(_dataService.Load());
-
-            FilteredTasks = CollectionViewSource.GetDefaultView(AllTasks);
-            FilteredTasks.Filter = FilterTasks;
-
-            DeleteTaskCommand = new RelayCommand(DeleteTask);
-            ChangeStatusCommand = new RelayCommand(ChangeStatus);
-        }
-
-        private bool FilterTasks(object obj)
-        {
-            if (obj is TaskItem task)
+            int added = 0;
+            foreach (var p in paths)
             {
-                if (CurrentFilter == null) return true;
-                return task.Status == CurrentFilter;
+                if (!File.Exists(p)) continue;
+
+                var img = new DishImage
+                {
+                    FilePath = p,
+                    FileName = Path.GetFileName(p),
+                    Image = LoadBitmap(p)
+                };
+                Pool.Add(img);
+                added++;
             }
-            return false;
+            OnPropertyChanged(nameof(TotalImages));
+            return added;
         }
 
-        // ИСПРАВЛЕНО: Добавлен ? после object
-        private void DeleteTask(object? param)
+        public void MoveImageToTier(DishImage img, Tier tier)
         {
-            if (param is TaskItem task) AllTasks.Remove(task);
+            if (tier.Items.Contains(img)) return;
+            RemoveFromAll(img);
+            tier.Items.Add(img);
         }
 
-        // ИСПРАВЛЕНО: Добавлен ? после object
-        private void ChangeStatus(object? param)
+        public void MoveImageToPool(DishImage img)
         {
-            if (param is TaskItem task)
+            if (Pool.Contains(img)) return;
+            RemoveFromAll(img);
+            Pool.Add(img);
+        }
+
+        public void RemoveImage(DishImage img)
+        {
+            RemoveFromAll(img);
+            OnPropertyChanged(nameof(TotalImages));
+        }
+
+        public void ClearTiers()
+        {
+            var inTiers = Tiers.SelectMany(t => t.Items).ToList();
+            foreach (var img in inTiers)
             {
-                if (task.Status == TaskState.Запланировано) task.Status = TaskState.ВПроцессе;
-                else if (task.Status == TaskState.ВПроцессе) task.Status = TaskState.Выполнено;
-                else task.Status = TaskState.Запланировано;
-
-                FilteredTasks.Refresh();
+                RemoveFromAll(img);
+                Pool.Add(img);
             }
         }
 
-        public void SaveData() => _dataService.Save(AllTasks);
+        public void ClearAll()
+        {
+            Pool.Clear();
+            foreach (var t in Tiers) t.Items.Clear();
+            OnPropertyChanged(nameof(TotalImages));
+        }
+
+        private void RemoveFromAll(DishImage img)
+        {
+            Pool.Remove(img);
+            foreach (var t in Tiers) t.Items.Remove(img);
+        }
+
+        private static BitmapImage? LoadBitmap(string path)
+        {
+            try
+            {
+                var bmp = new BitmapImage();
+                bmp.BeginInit();
+                bmp.CacheOption = BitmapCacheOption.OnLoad;
+                bmp.UriSource = new Uri(path, UriKind.Absolute);
+                bmp.EndInit();
+                bmp.Freeze();
+                return bmp;
+            }
+            catch
+            {
+                return null;
+            }
+        }
     }
 }

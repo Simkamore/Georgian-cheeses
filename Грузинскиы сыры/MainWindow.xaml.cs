@@ -1,45 +1,137 @@
-﻿using System.Windows;
-using Грузинский_сыры.Services;
+﻿using System;
+using System.Windows;
+using System.Windows.Input;
+using System.Windows.Media;
+using Microsoft.Win32;
+using Грузинский_сыры.Models;
 using Грузинский_сыры.ViewModels;
 
 namespace Грузинский_сыры
 {
     public partial class MainWindow : Window
     {
-        private MainViewModel _viewModel;
+        private readonly MainViewModel _viewModel;
+
+        private Point _dragStartPoint;
+        private bool _dragStarted;
+
+        private static readonly Brush TrashNormalBg = Brushes.White;
+        private static readonly Brush TrashNormalFg = new SolidColorBrush(Color.FromRgb(229, 115, 115));
+        private static readonly Brush TrashHoverBg = new SolidColorBrush(Color.FromRgb(229, 115, 115));
+        private static readonly Brush TrashHoverFg = Brushes.White;
 
         public MainWindow()
         {
             InitializeComponent();
-
-            // Создаем сервис и ViewModel
-            IDataService dataService = new JsonDataService();
-            _viewModel = new MainViewModel(dataService);
-
-            // Привязываем данные к окну
+            _viewModel = new MainViewModel();
             DataContext = _viewModel;
         }
 
-        // ИМЕННО ЭТОГО МЕТОДА НЕ ХВАТАЛО!
-        private void AddTaskButton_Click(object sender, RoutedEventArgs e)
+        private void OpenFiles_Click(object sender, RoutedEventArgs e)
         {
-            var addWindow = new AddTaskWindow();
-
-            // Подписываемся на событие из окна добавления
-            addWindow.TaskCreated += (newTask) =>
+            var dialog = new OpenFileDialog
             {
-                _viewModel.AllTasks.Add(newTask);
+                Title = "Выберите изображения",
+                Filter = "Изображения|*.jpg;*.jpeg;*.png;*.bmp;*.gif|Все файлы|*.*",
+                Multiselect = true
             };
 
-            // Открываем окно
-            addWindow.ShowDialog();
+            if (dialog.ShowDialog() != true) return;
+
+            try
+            {
+                _viewModel.LoadFiles(dialog.FileNames);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Не удалось загрузить изображения: {ex.Message}",
+                    "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
         }
 
-        // Сохраняем данные при закрытии программы
-        protected override void OnClosed(System.EventArgs e)
+        private void Settings_Click(object sender, RoutedEventArgs e)
         {
-            base.OnClosed(e);
-            _viewModel.SaveData();
+            var settings = new SettingsWindow(_viewModel) { Owner = this };
+            settings.ShowDialog();
+        }
+
+        private void Image_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+        {
+            _dragStartPoint = e.GetPosition(null);
+            _dragStarted = false;
+        }
+
+        private void Image_MouseMove(object sender, MouseEventArgs e)
+        {
+            if (e.LeftButton != MouseButtonState.Pressed) return;
+
+            Point current = e.GetPosition(null);
+            Vector diff = _dragStartPoint - current;
+
+            if (Math.Abs(diff.X) <= SystemParameters.MinimumHorizontalDragDistance &&
+                Math.Abs(diff.Y) <= SystemParameters.MinimumVerticalDragDistance) return;
+
+            _dragStarted = true;
+
+            if (sender is FrameworkElement fe && fe.DataContext is DishImage img)
+            {
+                DragDrop.DoDragDrop(fe,
+                    new DataObject(typeof(DishImage), img),
+                    DragDropEffects.Move);
+            }
+        }
+
+        private void Image_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+        {
+            if (_dragStarted)
+            {
+                _dragStarted = false;
+                return;
+            }
+
+            if (sender is FrameworkElement fe && fe.DataContext is DishImage img)
+                img.IsSelected = !img.IsSelected;
+        }
+
+        private void Tier_Drop(object sender, DragEventArgs e)
+        {
+            if (sender is not FrameworkElement fe) return;
+            if (fe.DataContext is not Tier tier) return;
+            if (e.Data.GetData(typeof(DishImage)) is not DishImage img) return;
+
+            _viewModel.MoveImageToTier(img, tier);
+        }
+
+        private void Pool_Drop(object sender, DragEventArgs e)
+        {
+            if (e.Data.GetData(typeof(DishImage)) is not DishImage img) return;
+            _viewModel.MoveImageToPool(img);
+        }
+
+        private void Trash_DragEnter(object sender, DragEventArgs e)
+        {
+            if (!e.Data.GetDataPresent(typeof(DishImage))) return;
+            TrashBorder.Background = TrashHoverBg;
+            TrashIconText.Foreground = TrashHoverFg;
+        }
+
+        private void Trash_DragLeave(object sender, DragEventArgs e)
+        {
+            ResetTrashAppearance();
+        }
+
+        private void Trash_Drop(object sender, DragEventArgs e)
+        {
+            ResetTrashAppearance();
+
+            if (e.Data.GetData(typeof(DishImage)) is not DishImage img) return;
+            _viewModel.RemoveImage(img);
+        }
+
+        private void ResetTrashAppearance()
+        {
+            TrashBorder.Background = TrashNormalBg;
+            TrashIconText.Foreground = TrashNormalFg;
         }
     }
 }
