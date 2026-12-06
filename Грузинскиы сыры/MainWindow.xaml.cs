@@ -6,6 +6,8 @@ using Microsoft.Win32;
 using Грузинский_сыры.Helpers;
 using Грузинский_сыры.Models;
 using Грузинский_сыры.ViewModels;
+using System.IO;
+using System.Linq;
 
 namespace Грузинский_сыры
 {
@@ -92,6 +94,11 @@ namespace Грузинский_сыры
             }
         }
 
+        private void EditTiers_Click(object sender, RoutedEventArgs e)
+        {
+            var editor = new TierEditorWindow(_viewModel) { Owner = this };
+            editor.ShowDialog();
+        }
         private void Image_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
         {
             if (_dragStarted)
@@ -113,8 +120,46 @@ namespace Грузинский_сыры
             _viewModel.MoveImageToTier(img, tier);
         }
 
+        // Этот метод срабатывает, когда мы просто тащим файл над "Пул"
+        private void Pool_DragOver(object sender, DragEventArgs e)
+        {
+            // Если тащат файлы из Windows
+            if (e.Data.GetDataPresent(DataFormats.FileDrop))
+            {
+                e.Effects = DragDropEffects.Copy;
+            }
+            // Если тащат картинку внутри программы
+            else if (e.Data.GetDataPresent(typeof(DishImage)))
+            {
+                e.Effects = DragDropEffects.Move;
+            }
+            else
+            {
+                e.Effects = DragDropEffects.None;
+            }
+            e.Handled = true;
+        }
+
+        // Этот метод срабатывает, когда мы отпускаем кнопку мыши
         private void Pool_Drop(object sender, DragEventArgs e)
         {
+            // 1. Проверяем: может, это файлы из Проводника Windows?
+            if (e.Data.GetDataPresent(DataFormats.FileDrop))
+            {
+                string[] files = (string[])e.Data.GetData(DataFormats.FileDrop);
+
+                // Фильтруем только картинки
+                var imageExtensions = new[] { ".jpg", ".jpeg", ".png", ".bmp", ".gif" };
+                var imagePaths = files.Where(f => imageExtensions.Contains(Path.GetExtension(f).ToLower())).ToArray();
+
+                if (imagePaths.Length > 0)
+                {
+                    _viewModel.LoadFiles(imagePaths);
+                }
+                return; // Выходим, так как файлы обработаны
+            }
+
+            // 2. Если это не файлы, значит, это старая логика (перетаскивание внутри программы)
             if (e.Data.GetData(typeof(DishImage)) is not DishImage img) return;
             _viewModel.MoveImageToPool(img);
         }

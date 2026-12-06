@@ -8,7 +8,19 @@ namespace Грузинский_сыры.Models
     public class Tier : ViewModelBase
     {
         public string Label { get; set; } = "";
-        public Brush Color { get; set; } = Brushes.White;
+        private Brush _color = Brushes.White;
+        public Brush Color
+        {
+            get => _color;
+            set { _color = value; OnPropertyChanged(); }
+        }
+
+        private bool _isFavorite;
+        public bool IsFavorite
+        {
+            get => _isFavorite;
+            set { _isFavorite = value; OnPropertyChanged(); }
+        }
         public ObservableCollection<DishImage> Items { get; } = new();
 
         private CornerRadius _cornerRadius = new CornerRadius(0);

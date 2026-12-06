@@ -4,6 +4,7 @@ using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
 using System.Windows;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using Грузинский_сыры.Helpers;
@@ -15,11 +16,9 @@ namespace Грузинский_сыры.ViewModels
 {
     public class MainViewModel : ViewModelBase
     {
-        
         private readonly ISaveList<TierListDto> _saver;
         private readonly string _savePath = "tierlist_save.json";
 
-        
         public event EventHandler<ImageMovedEventArgs>? ImageMoved;
 
         public ObservableCollection<DishImage> Pool { get; } = new();
@@ -27,19 +26,50 @@ namespace Грузинский_сыры.ViewModels
 
         public int TotalImages => Pool.Count + Tiers.Sum(t => t.Items.Count);
 
+        // Список доступных цветов для редактора
+        public ObservableCollection<Brush> AvailableColors { get; } = new()
+        {
+            new SolidColorBrush(Color.FromRgb(255, 200, 200)), // Розовый
+            new SolidColorBrush(Color.FromRgb(255, 220, 180)), // Оранжевый
+            new SolidColorBrush(Color.FromRgb(255, 245, 180)), // Желтый
+            new SolidColorBrush(Color.FromRgb(200, 240, 200)), // Зеленый
+            new SolidColorBrush(Color.FromRgb(200, 220, 255)), // Синий
+            new SolidColorBrush(Color.FromRgb(200, 200, 200))  // Серый
+        };
+
+        public ICommand AddTierCommand { get; }
+        public ICommand DeleteTierCommand { get; }
+
         public MainViewModel()
         {
-            
             _saver = new JsonSaver();
 
-            Tiers.Add(new Tier { Label = "S", Color = new SolidColorBrush(Color.FromRgb(255, 200, 200)) });
-            Tiers.Add(new Tier { Label = "A", Color = new SolidColorBrush(Color.FromRgb(255, 220, 180)) });
-            Tiers.Add(new Tier { Label = "B", Color = new SolidColorBrush(Color.FromRgb(255, 245, 180)) });
-            Tiers.Add(new Tier { Label = "C", Color = new SolidColorBrush(Color.FromRgb(200, 240, 200)) });
-            Tiers.Add(new Tier { Label = "D", Color = new SolidColorBrush(Color.FromRgb(200, 220, 255)) });
+            AddTierCommand = new RelayCommand(_ => AddTier());
+            DeleteTierCommand = new RelayCommand(DeleteTier);
 
-            UpdateTierLayout();
             LoadData();
+        }
+
+        private void AddTier()
+        {
+            var newTier = new Tier { Label = "New", Color = new SolidColorBrush(Colors.LightGray) };
+            Tiers.Add(newTier);
+            UpdateTierLayout();
+        }
+
+        private void DeleteTier(object? param)
+        {
+            if (param is not Tier tier) return;
+
+            var imagesToReturn = tier.Items.ToList();
+            foreach (var img in imagesToReturn)
+            {
+                tier.Items.Remove(img);
+                Pool.Add(img);
+            }
+
+            Tiers.Remove(tier);
+            UpdateTierLayout();
         }
 
         public void UpdateTierLayout()
@@ -60,7 +90,14 @@ namespace Грузинский_сыры.ViewModels
 
             foreach (var tier in Tiers)
             {
-                dto.TiersData[tier.Label] = tier.Items.Select(i => i.FilePath).ToList();
+                var tierDto = new TierDto
+                {
+                    Label = tier.Label,
+                    ColorHex = tier.Color.ToString(),
+                    IsFavorite = tier.IsFavorite,
+                    ImagePaths = tier.Items.Select(i => i.FilePath).ToList()
+                };
+                dto.Tiers.Add(tierDto);
             }
 
             _saver.Save(dto, _savePath);
@@ -70,21 +107,39 @@ namespace Грузинский_сыры.ViewModels
         {
             var dto = _saver.Load(_savePath);
 
+            if (dto.Tiers.Count == 0)
+            {
+                Tiers.Add(new Tier { Label = "S", Color = new SolidColorBrush(Color.FromRgb(255, 200, 200)) });
+                Tiers.Add(new Tier { Label = "A", Color = new SolidColorBrush(Color.FromRgb(255, 220, 180)) });
+                Tiers.Add(new Tier { Label = "B", Color = new SolidColorBrush(Color.FromRgb(255, 245, 180)) });
+                Tiers.Add(new Tier { Label = "C", Color = new SolidColorBrush(Color.FromRgb(200, 240, 200)) });
+                Tiers.Add(new Tier { Label = "D", Color = new SolidColorBrush(Color.FromRgb(200, 220, 255)) });
+            }
+            else
+            {
+                foreach (var tierDto in dto.Tiers)
+                {
+                    var tier = new Tier
+                    {
+                        Label = tierDto.Label,
+                        Color = (Brush)new BrushConverter().ConvertFromString(tierDto.ColorHex)!,
+                        IsFavorite = tierDto.IsFavorite
+                    };
+
+                    foreach (var path in tierDto.ImagePaths)
+                    {
+                        if (File.Exists(path)) tier.Items.Add(CreateDishImage(path));
+                    }
+                    Tiers.Add(tier);
+                }
+            }
+
             foreach (var path in dto.PoolPaths)
             {
                 if (File.Exists(path)) Pool.Add(CreateDishImage(path));
             }
 
-            foreach (var tier in Tiers)
-            {
-                if (dto.TiersData.TryGetValue(tier.Label, out var paths))
-                {
-                    foreach (var path in paths)
-                    {
-                        if (File.Exists(path)) tier.Items.Add(CreateDishImage(path));
-                    }
-                }
-            }
+            UpdateTierLayout();
             OnPropertyChanged(nameof(TotalImages));
         }
 
@@ -106,8 +161,6 @@ namespace Грузинский_сыры.ViewModels
             if (tier.Items.Contains(img)) return;
             RemoveFromAll(img);
             tier.Items.Add(img);
-
-            
             ImageMoved?.Invoke(this, new ImageMovedEventArgs(img, tier.Label));
         }
 
@@ -116,7 +169,6 @@ namespace Грузинский_сыры.ViewModels
             if (Pool.Contains(img)) return;
             RemoveFromAll(img);
             Pool.Add(img);
-
             ImageMoved?.Invoke(this, new ImageMovedEventArgs(img, "Pool"));
         }
 
@@ -166,7 +218,6 @@ namespace Грузинский_сыры.ViewModels
                 var bmp = new BitmapImage();
                 bmp.BeginInit();
                 bmp.CacheOption = BitmapCacheOption.OnLoad;
-                
                 bmp.UriSource = new Uri(path, UriKind.Absolute);
                 bmp.EndInit();
                 bmp.Freeze();
