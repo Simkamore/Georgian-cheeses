@@ -1,7 +1,10 @@
-﻿using System.Collections.ObjectModel;
+﻿using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using Грузинский_сыры.Helpers;
 using Грузинский_сыры.Models;
 
@@ -12,8 +15,7 @@ namespace Грузинский_сыры.ViewModels
         public ObservableCollection<DishImage> Pool { get; } = new();
         public ObservableCollection<Tier> Tiers { get; } = new();
 
-        private static readonly string[] ImageExtensions =
-            { ".jpg", ".jpeg", ".png", ".bmp", ".gif" };
+        public int TotalImages => Pool.Count + Tiers.Sum(t => t.Items.Count);
 
         public MainViewModel()
         {
@@ -24,18 +26,24 @@ namespace Грузинский_сыры.ViewModels
             Tiers.Add(new Tier { Label = "D", Color = new SolidColorBrush(Color.FromRgb(200, 220, 255)) });
         }
 
-        public int LoadFolder(string path)
+        public int LoadFiles(IEnumerable<string> paths)
         {
-            var files = Directory.GetFiles(path)
-                .Where(f => ImageExtensions.Contains(Path.GetExtension(f).ToLowerInvariant()))
-                .OrderBy(f => f)
-                .ToList();
+            int added = 0;
+            foreach (var p in paths)
+            {
+                if (!File.Exists(p)) continue;
 
-            Pool.Clear();
-            foreach (var f in files)
-                Pool.Add(new DishImage { FilePath = f, FileName = Path.GetFileName(f) });
-
-            return files.Count;
+                var img = new DishImage
+                {
+                    FilePath = p,
+                    FileName = Path.GetFileName(p),
+                    Image = LoadBitmap(p)
+                };
+                Pool.Add(img);
+                added++;
+            }
+            OnPropertyChanged(nameof(TotalImages));
+            return added;
         }
 
         public void MoveImageToTier(DishImage img, Tier tier)
@@ -52,10 +60,51 @@ namespace Грузинский_сыры.ViewModels
             Pool.Add(img);
         }
 
+        public void RemoveImage(DishImage img)
+        {
+            RemoveFromAll(img);
+            OnPropertyChanged(nameof(TotalImages));
+        }
+
+        public void ClearTiers()
+        {
+            var inTiers = Tiers.SelectMany(t => t.Items).ToList();
+            foreach (var img in inTiers)
+            {
+                RemoveFromAll(img);
+                Pool.Add(img);
+            }
+        }
+
+        public void ClearAll()
+        {
+            Pool.Clear();
+            foreach (var t in Tiers) t.Items.Clear();
+            OnPropertyChanged(nameof(TotalImages));
+        }
+
         private void RemoveFromAll(DishImage img)
         {
             Pool.Remove(img);
             foreach (var t in Tiers) t.Items.Remove(img);
+        }
+
+        private static BitmapImage? LoadBitmap(string path)
+        {
+            try
+            {
+                var bmp = new BitmapImage();
+                bmp.BeginInit();
+                bmp.CacheOption = BitmapCacheOption.OnLoad;
+                bmp.UriSource = new Uri(path, UriKind.Absolute);
+                bmp.EndInit();
+                bmp.Freeze();
+                return bmp;
+            }
+            catch
+            {
+                return null;
+            }
         }
     }
 }

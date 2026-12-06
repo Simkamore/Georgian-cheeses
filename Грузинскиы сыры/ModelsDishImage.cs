@@ -1,4 +1,5 @@
-﻿using Грузинский_сыры.Helpers;
+﻿using System.Windows.Media.Imaging;
+using Грузинский_сыры.Helpers;
 
 namespace Грузинский_сыры.Models
 {
@@ -6,6 +7,7 @@ namespace Грузинский_сыры.Models
     {
         public string FilePath { get; set; } = "";
         public string FileName { get; set; } = "";
+        public BitmapImage? Image { get; set; }
 
         private bool _isSelected;
         public bool IsSelected

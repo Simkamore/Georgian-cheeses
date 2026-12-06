@@ -21,25 +21,35 @@ namespace Грузинский_сыры
             DataContext = _viewModel;
         }
 
-        private void OpenFolder_Click(object sender, RoutedEventArgs e)
+        private void OpenFiles_Click(object sender, RoutedEventArgs e)
         {
-            var dialog = new OpenFolderDialog
+            var dialog = new OpenFileDialog
             {
-                Title = "Выберите папку с картинками"
+                Title = "Выберите изображения",
+                Filter = "Изображения|*.jpg;*.jpeg;*.png;*.bmp;*.gif|Все файлы|*.*",
+                Multiselect = true
             };
 
             if (dialog.ShowDialog() != true) return;
 
             try
             {
-                int count = _viewModel.LoadFolder(dialog.FolderName);
-                StatusText.Text = $"Загружено картинок: {count}";
+                _viewModel.LoadFiles(dialog.FileNames);
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Не удалось загрузить папку: {ex.Message}",
+                MessageBox.Show($"Не удалось загрузить изображения: {ex.Message}",
                     "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
             }
+        }
+
+        private void Settings_Click(object sender, RoutedEventArgs e)
+        {
+            var settings = new SettingsWindow(_viewModel)
+            {
+                Owner = this
+            };
+            settings.ShowDialog();
         }
 
         private void Image_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
@@ -93,6 +103,12 @@ namespace Грузинский_сыры
         {
             if (e.Data.GetData(typeof(DishImage)) is not DishImage img) return;
             _viewModel.MoveImageToPool(img);
+        }
+
+        private void Trash_Drop(object sender, DragEventArgs e)
+        {
+            if (e.Data.GetData(typeof(DishImage)) is not DishImage img) return;
+            _viewModel.RemoveImage(img);
         }
     }
 }
