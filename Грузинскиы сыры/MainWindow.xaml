@@ -109,6 +109,8 @@
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="Auto"/>
+                <!-- Новая колонка для кнопки редактора -->
+                <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
 
             <Button Grid.Column="0"
@@ -145,7 +147,16 @@
                            VerticalAlignment="Center"/>
             </Border>
 
+            <!-- НОВАЯ КНОПКА: Редактор тиров -->
             <Button Grid.Column="3"
+                    Content="✏️"
+                    Style="{StaticResource IconButton}"
+                    Click="EditTiers_Click"
+                    ToolTip="Редактор тиров"
+                    Margin="0,0,8,0"/>
+
+            <!-- Кнопка настроек (сдвинулась в 4-ю колонку) -->
+            <Button Grid.Column="4"
                     Content="⚙"
                     Style="{StaticResource IconButton}"
                     Click="Settings_Click"
@@ -183,14 +194,34 @@
                                         MinHeight="80">
                                     <DockPanel>
                                         <Border DockPanel.Dock="Left"
-                                                Width="70"
+                                                MinWidth="80"
+                                                MaxWidth="200"
                                                 Background="#33000000">
-                                            <TextBlock Text="{Binding Label}"
-                                                       FontSize="34"
-                                                       FontWeight="Bold"
-                                                       Foreground="#222"
-                                                       HorizontalAlignment="Center"
-                                                       VerticalAlignment="Center"/>
+                                            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="5">
+
+                                                <!-- Звездочка: видна только если IsFavorite == true -->
+                                                <TextBlock Text="⭐" FontSize="20" HorizontalAlignment="Center" Margin="0,0,0,2">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock">
+                                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsFavorite}" Value="True">
+                                                                    <Setter Property="Visibility" Value="Visible"/>
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
+
+                                                <!-- Текст названия тира -->
+                                                <TextBlock Text="{Binding Label}"
+                                                           FontSize="24"
+                                                           FontWeight="Bold"
+                                                           Foreground="#222"
+                                                           TextWrapping="Wrap"
+                                                           TextAlignment="Center"
+                                                           HorizontalAlignment="Center"/>
+                                            </StackPanel>
                                         </Border>
                                         <ItemsControl ItemsSource="{Binding Items}"
                                                       ItemTemplate="{StaticResource ImageItemTemplate}"
@@ -212,6 +243,7 @@
             <!-- Пул -->
             <Border Grid.Row="1"
                     AllowDrop="True"
+                    DragOver="Pool_DragOver"
                     Drop="Pool_Drop"
                     Background="White"
                     CornerRadius="10"
