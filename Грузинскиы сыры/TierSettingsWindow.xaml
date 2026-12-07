@@ -1,0 +1,88 @@
+﻿<Window x:Class="Грузинский_сыры.TierSettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Настройки тира"
+        Height="390" Width="540"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="NoResize"
+        Background="#FAFAFA">
+
+    <Border Margin="20" Background="White" CornerRadius="8" Padding="20">
+        <Border.Effect>
+            <DropShadowEffect Color="#000" Opacity="0.1" BlurRadius="10" ShadowDepth="2"/>
+        </Border.Effect>
+
+        <StackPanel>
+            <TextBlock Text="{Binding Label, StringFormat=Тир: {0}}"
+                       FontSize="16" FontWeight="Bold"
+                       Margin="0,0,0,16"/>
+
+            <TextBlock Text="Звуки:" Margin="0,0,0,5"/>
+            <Grid Margin="0,0,0,12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBox Grid.Column="0"
+                         Text="{Binding SoundPathsDisplay, Mode=OneWay}"
+                         IsReadOnly="True"
+                         Padding="6,4"
+                         VerticalContentAlignment="Center"/>
+                <Button Grid.Column="1"
+                        Content="Обзор..."
+                        Click="PickSound_Click"
+                        Margin="6,0,0,0"
+                        Padding="10,4"/>
+                <Button Grid.Column="2"
+                        Content="×"
+                        Click="ClearSound_Click"
+                        Margin="6,0,0,0"
+                        Width="32"/>
+            </Grid>
+
+            <CheckBox Content="Показывать картинку, которую добавляют (на весь экран, вместо своей)"
+                      IsChecked="{Binding UseDroppedImageAsFlash, Mode=TwoWay}"
+                      Margin="0,4,0,10"/>
+
+            <TextBlock Margin="0,0,0,5"><Run Text="С"/><Run Language="ru-ru" Text="кримаки"/><Run Text=":"/></TextBlock>
+            <Grid Margin="0,0,0,16">
+                <Grid.Style>
+                    <Style TargetType="Grid">
+                        <Setter Property="IsEnabled" Value="True"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding UseDroppedImageAsFlash}" Value="True">
+                                <Setter Property="IsEnabled" Value="False"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Grid.Style>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBox Grid.Column="0"
+                         Text="{Binding FlashImagePathsDisplay, Mode=OneWay}"
+                         IsReadOnly="True"
+                         Padding="6,4"
+                         VerticalContentAlignment="Center"/>
+                <Button Grid.Column="1"
+                        Content="Обзор..."
+                        Click="PickFlash_Click"
+                        Margin="6,0,0,0"
+                        Padding="10,4"/>
+                <Button Grid.Column="2"
+                        Content="×"
+                        Click="ClearFlash_Click"
+                        Margin="6,0,0,0"
+                        Width="32"/>
+            </Grid>
+
+            <Button Content="Готово"
+                    Click="Close_Click"
+                    HorizontalAlignment="Right"
+                    Padding="20,8"/>
+        </StackPanel>
+    </Border>
+</Window>
