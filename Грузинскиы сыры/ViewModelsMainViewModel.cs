@@ -26,15 +26,14 @@ namespace Грузинский_сыры.ViewModels
 
         public int TotalImages => Pool.Count + Tiers.Sum(t => t.Items.Count);
 
-        // Список доступных цветов для редактора
         public ObservableCollection<Brush> AvailableColors { get; } = new()
         {
-            new SolidColorBrush(Color.FromRgb(255, 200, 200)), // Розовый
-            new SolidColorBrush(Color.FromRgb(255, 220, 180)), // Оранжевый
-            new SolidColorBrush(Color.FromRgb(255, 245, 180)), // Желтый
-            new SolidColorBrush(Color.FromRgb(200, 240, 200)), // Зеленый
-            new SolidColorBrush(Color.FromRgb(200, 220, 255)), // Синий
-            new SolidColorBrush(Color.FromRgb(200, 200, 200))  // Серый
+            new SolidColorBrush(Color.FromRgb(255, 200, 200)),
+            new SolidColorBrush(Color.FromRgb(255, 220, 180)),
+            new SolidColorBrush(Color.FromRgb(255, 245, 180)),
+            new SolidColorBrush(Color.FromRgb(200, 240, 200)),
+            new SolidColorBrush(Color.FromRgb(200, 220, 255)),
+            new SolidColorBrush(Color.FromRgb(200, 200, 200))
         };
 
         public ICommand AddTierCommand { get; }
@@ -70,6 +69,7 @@ namespace Грузинский_сыры.ViewModels
 
             Tiers.Remove(tier);
             UpdateTierLayout();
+            OnPropertyChanged(nameof(TotalImages));
         }
 
         public void UpdateTierLayout()
@@ -81,6 +81,27 @@ namespace Грузинский_сыры.ViewModels
                 Tiers[i].CornerRadius = new CornerRadius(isFirst ? 9 : 0, isFirst ? 9 : 0, isLast ? 9 : 0, isLast ? 9 : 0);
                 Tiers[i].BorderThickness = isLast ? new Thickness(0) : new Thickness(0, 0, 0, 1);
             }
+        }
+
+        // Сброс до стандартных тиров S/A/B/C/D. Картинки из тиров возвращаются в пул.
+        public void ResetToDefault()
+        {
+            var inTiers = Tiers.SelectMany(t => t.Items).ToList();
+            foreach (var img in inTiers)
+            {
+                RemoveFromAll(img);
+                Pool.Add(img);
+            }
+
+            Tiers.Clear();
+            Tiers.Add(new Tier { Label = "S", Color = new SolidColorBrush(Color.FromRgb(255, 200, 200)) });
+            Tiers.Add(new Tier { Label = "A", Color = new SolidColorBrush(Color.FromRgb(255, 220, 180)) });
+            Tiers.Add(new Tier { Label = "B", Color = new SolidColorBrush(Color.FromRgb(255, 245, 180)) });
+            Tiers.Add(new Tier { Label = "C", Color = new SolidColorBrush(Color.FromRgb(200, 240, 200)) });
+            Tiers.Add(new Tier { Label = "D", Color = new SolidColorBrush(Color.FromRgb(200, 220, 255)) });
+
+            UpdateTierLayout();
+            OnPropertyChanged(nameof(TotalImages));
         }
 
         public void SaveData()
@@ -122,7 +143,7 @@ namespace Грузинский_сыры.ViewModels
                     var tier = new Tier
                     {
                         Label = tierDto.Label,
-                        Color = (Brush)new BrushConverter().ConvertFromString(tierDto.ColorHex)!,
+                        Color = ParseColor(tierDto.ColorHex, Brushes.LightGray),
                         IsFavorite = tierDto.IsFavorite
                     };
 
@@ -141,6 +162,21 @@ namespace Грузинский_сыры.ViewModels
 
             UpdateTierLayout();
             OnPropertyChanged(nameof(TotalImages));
+        }
+
+        // Безопасный парсинг цвета: невалидная строка в JSON не уронит приложение
+        private static Brush ParseColor(string? hex, Brush fallback)
+        {
+            if (string.IsNullOrWhiteSpace(hex)) return fallback;
+            try
+            {
+                var brush = new BrushConverter().ConvertFromString(hex) as Brush;
+                return brush ?? fallback;
+            }
+            catch
+            {
+                return fallback;
+            }
         }
 
         public int LoadFiles(IEnumerable<string> paths)

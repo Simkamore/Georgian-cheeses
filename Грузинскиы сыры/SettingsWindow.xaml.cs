@@ -37,8 +37,17 @@ namespace Грузинский_сыры
             _viewModel.ClearAll();
         }
 
-        private void Close_Click(object sender, RoutedEventArgs e)
+        private void Reset_Click(object sender, RoutedEventArgs e)
         {
+            var result = MessageBox.Show(
+                "Сбросить тиры до стандартных (S, A, B, C, D)?\n\n" +
+                "Изображения из тиров вернутся в пул. Изменённые названия и цвета тиров будут потеряны.",
+                "Сброс до стандартных тиров",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Question);
+
+            if (result != MessageBoxResult.Yes) return;
+            _viewModel.ResetToDefault();
             Close();
         }
     }

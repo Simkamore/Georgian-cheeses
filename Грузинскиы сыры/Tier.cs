@@ -7,7 +7,13 @@ namespace Грузинский_сыры.Models
 {
     public class Tier : ViewModelBase
     {
-        public string Label { get; set; } = "";
+        private string _label = "";
+        public string Label
+        {
+            get => _label;
+            set { _label = value; OnPropertyChanged(); }
+        }
+
         private Brush _color = Brushes.White;
         public Brush Color
         {
@@ -21,6 +27,7 @@ namespace Грузинский_сыры.Models
             get => _isFavorite;
             set { _isFavorite = value; OnPropertyChanged(); }
         }
+
         public ObservableCollection<DishImage> Items { get; } = new();
 
         private CornerRadius _cornerRadius = new CornerRadius(0);
