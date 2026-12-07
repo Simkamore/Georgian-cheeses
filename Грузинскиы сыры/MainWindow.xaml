@@ -5,6 +5,7 @@
         Height="780" Width="1050"
         MinHeight="500" MinWidth="600"
         Background="#F4F5F7"
+        PreviewKeyDown="Window_PreviewKeyDown"
         PreviewKeyUp="Window_PreviewKeyUp">
 
     <Window.Resources>
@@ -16,6 +17,7 @@
                     MouseLeftButtonDown="Image_MouseLeftButtonDown"
                     MouseMove="Image_MouseMove"
                     MouseLeftButtonUp="Image_MouseLeftButtonUp"
+                    MouseEnter="Image_MouseEnter"
                     MouseLeave="Image_MouseLeave">
                 <Border.Effect>
                     <DropShadowEffect Color="#000" Opacity="0.15" BlurRadius="6" ShadowDepth="1"/>
@@ -98,155 +100,164 @@
         </Style>
     </Window.Resources>
 
-    <Grid Margin="16">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="*"/>
-        </Grid.RowDefinitions>
-
-        <Grid Grid.Row="0" Margin="0,0,0,16">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto"/>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="Auto"/>
-                <ColumnDefinition Width="Auto"/>
-                <ColumnDefinition Width="Auto"/>
-            </Grid.ColumnDefinitions>
-
-            <Button Grid.Column="0"
-                    Content="Открыть изображения..."
-                    Style="{StaticResource ToolbarButton}"
-                    Click="OpenFiles_Click"/>
-
-            <TextBlock Grid.Column="1"
-                       VerticalAlignment="Center"
-                       Margin="16,0,0,0"
-                       FontSize="13"
-                       Foreground="#777"
-                       Text="{Binding TotalImages, StringFormat=Загружено картинок: {0}}"/>
-
-            <Border Grid.Column="2"
-                    x:Name="TrashBorder"
-                    AllowDrop="True"
-                    DragEnter="Trash_DragEnter"
-                    DragLeave="Trash_DragLeave"
-                    Drop="Trash_Drop"
-                    Width="40" Height="40"
-                    Margin="0,0,8,0"
-                    CornerRadius="20"
-                    Background="White"
-                    BorderBrush="#E57373"
-                    BorderThickness="1"
-                    ToolTip="Перетащите сюда, чтобы удалить">
-                <TextBlock x:Name="TrashIconText"
-                           Text="🗑" FontSize="18"
-                           Foreground="#E57373"
-                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
-            </Border>
-
-            <Button Grid.Column="3"
-                    Content="✏️"
-                    Style="{StaticResource IconButton}"
-                    Click="EditTiers_Click"
-                    ToolTip="Редактор тиров"
-                    Margin="0,0,8,0"/>
-
-            <Button Grid.Column="4"
-                    Content="⚙"
-                    Style="{StaticResource IconButton}"
-                    Click="Settings_Click"
-                    ToolTip="Настройки"/>
-        </Grid>
-
-        <Grid Grid.Row="1">
+    <Grid Margin="0">
+        <Grid Margin="16">
             <Grid.RowDefinitions>
-                <RowDefinition Height="2*" MinHeight="80"/>
-                <RowDefinition Height="1*" MinHeight="110"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
             </Grid.RowDefinitions>
 
-            <Border Grid.Row="0"
-                    Background="White"
-                    CornerRadius="10"
-                    BorderBrush="#E0E0E0"
-                    BorderThickness="1"
-                    Margin="0,0,0,8">
-                <Border.Effect>
-                    <DropShadowEffect Color="#000" Opacity="0.08" BlurRadius="8" ShadowDepth="1"/>
-                </Border.Effect>
-                <ScrollViewer VerticalScrollBarVisibility="Auto"
-                              HorizontalScrollBarVisibility="Disabled"
-                              Padding="0">
-                    <ItemsControl ItemsSource="{Binding Tiers}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <Border AllowDrop="True"
-                                        Drop="Tier_Drop"
-                                        Background="{Binding Color}"
-                                        BorderBrush="#00000022"
-                                        BorderThickness="{Binding BorderThickness}"
-                                        CornerRadius="{Binding CornerRadius}"
-                                        MinHeight="80">
-                                    <DockPanel>
-                                        <Border DockPanel.Dock="Left"
-                                                Width="110"
-                                                Background="#33000000">
-                                            <Viewbox Stretch="Uniform"
-                                                     StretchDirection="DownOnly"
-                                                     Margin="6,4"
-                                                     VerticalAlignment="Center">
-                                                <TextBlock Text="{Binding Label}"
-                                                           FontSize="22"
-                                                           FontWeight="Bold"
-                                                           Foreground="#222"
-                                                           TextWrapping="Wrap"
-                                                           TextAlignment="Center"
-                                                           MaxWidth="100"/>
-                                            </Viewbox>
-                                        </Border>
-                                        <ItemsControl ItemsSource="{Binding Items}"
-                                                      ItemTemplate="{StaticResource ImageItemTemplate}"
-                                                      Margin="4,0">
-                                            <ItemsControl.ItemsPanel>
-                                                <ItemsPanelTemplate>
-                                                    <WrapPanel Orientation="Horizontal"/>
-                                                </ItemsPanelTemplate>
-                                            </ItemsControl.ItemsPanel>
-                                        </ItemsControl>
-                                    </DockPanel>
-                                </Border>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </ScrollViewer>
-            </Border>
+            <Grid Grid.Row="0" Margin="0,0,0,16">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
 
-            <Border Grid.Row="1"
-                    AllowDrop="True"
-                    DragOver="Pool_DragOver"
-                    Drop="Pool_Drop"
-                    Background="White"
-                    CornerRadius="10"
-                    BorderBrush="#E0E0E0"
-                    BorderThickness="1">
-                <Border.Effect>
-                    <DropShadowEffect Color="#000" Opacity="0.08" BlurRadius="8" ShadowDepth="1"/>
-                </Border.Effect>
-                <ScrollViewer VerticalScrollBarVisibility="Auto"
-                              HorizontalScrollBarVisibility="Disabled"
-                              Padding="4">
-                    <ItemsControl ItemsSource="{Binding Pool}"
-                                  ItemTemplate="{StaticResource ImageItemTemplate}">
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <WrapPanel Orientation="Horizontal"/>
-                            </ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                    </ItemsControl>
-                </ScrollViewer>
-            </Border>
+                <Button Grid.Column="0"
+                        Content="+"
+                        Style="{StaticResource IconButton}"
+                        Click="OpenFiles_Click"
+                        ToolTip="Добавить изображения"/>
+
+                <TextBlock Grid.Column="1"
+                           VerticalAlignment="Center"
+                           Margin="16,0,0,0"
+                           FontSize="13"
+                           Foreground="#777"
+                           Text="{Binding TotalImages, StringFormat=Загружено картинок: {0}}"/>
+
+                <Border Grid.Column="2"
+                        x:Name="TrashBorder"
+                        AllowDrop="True"
+                        DragEnter="Trash_DragEnter"
+                        DragLeave="Trash_DragLeave"
+                        Drop="Trash_Drop"
+                        Width="40" Height="40"
+                        Margin="0,0,8,0"
+                        CornerRadius="20"
+                        Background="White"
+                        BorderBrush="#E57373"
+                        BorderThickness="1"
+                        ToolTip="Перетащите сюда, чтобы удалить">
+                    <TextBlock x:Name="TrashIconText"
+                               Text="🗑" FontSize="18"
+                               Foreground="#E57373"
+                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
+
+                <Button Grid.Column="3"
+                        Content="✏️"
+                        Style="{StaticResource IconButton}"
+                        Click="EditTiers_Click"
+                        ToolTip="Редактор тиров"
+                        Margin="0,0,8,0"/>
+
+                <Button Grid.Column="4"
+                        Content="⚙"
+                        Style="{StaticResource IconButton}"
+                        Click="Settings_Click"
+                        ToolTip="Настройки"/>
+            </Grid>
+
+            <Grid Grid.Row="1">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="2*" MinHeight="80"/>
+                    <RowDefinition Height="1*" MinHeight="110"/>
+                </Grid.RowDefinitions>
+
+                <Border Grid.Row="0"
+                        Background="White"
+                        CornerRadius="10"
+                        BorderBrush="#E0E0E0"
+                        BorderThickness="1"
+                        Margin="0,0,0,8">
+                    <Border.Effect>
+                        <DropShadowEffect Color="#000" Opacity="0.08" BlurRadius="8" ShadowDepth="1"/>
+                    </Border.Effect>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto"
+                                  HorizontalScrollBarVisibility="Disabled"
+                                  Padding="0">
+                        <ItemsControl ItemsSource="{Binding Tiers}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border AllowDrop="True"
+                                            Drop="Tier_Drop"
+                                            Background="{Binding Color}"
+                                            BorderBrush="#00000022"
+                                            BorderThickness="{Binding BorderThickness}"
+                                            CornerRadius="{Binding CornerRadius}"
+                                            MinHeight="80">
+                                        <DockPanel>
+                                            <Border DockPanel.Dock="Left"
+                                                    Width="110"
+                                                    Background="#33000000">
+                                                <Viewbox Stretch="Uniform"
+                                                         StretchDirection="DownOnly"
+                                                         Margin="6,4"
+                                                         VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding Label}"
+                                                               FontSize="22"
+                                                               FontWeight="Bold"
+                                                               Foreground="#222"
+                                                               TextWrapping="Wrap"
+                                                               TextAlignment="Center"
+                                                               MaxWidth="100"/>
+                                                </Viewbox>
+                                            </Border>
+                                            <ItemsControl ItemsSource="{Binding Items}"
+                                                          ItemTemplate="{StaticResource ImageItemTemplate}"
+                                                          Margin="4,0">
+                                                <ItemsControl.ItemsPanel>
+                                                    <ItemsPanelTemplate>
+                                                        <WrapPanel Orientation="Horizontal"/>
+                                                    </ItemsPanelTemplate>
+                                                </ItemsControl.ItemsPanel>
+                                            </ItemsControl>
+                                        </DockPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </Border>
+
+                <Border Grid.Row="1"
+                        AllowDrop="True"
+                        DragOver="Pool_DragOver"
+                        Drop="Pool_Drop"
+                        Background="White"
+                        CornerRadius="10"
+                        BorderBrush="#E0E0E0"
+                        BorderThickness="1">
+                    <Border.Effect>
+                        <DropShadowEffect Color="#000" Opacity="0.08" BlurRadius="8" ShadowDepth="1"/>
+                    </Border.Effect>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto"
+                                  HorizontalScrollBarVisibility="Disabled"
+                                  Padding="4">
+                        <ItemsControl ItemsSource="{Binding Pool}"
+                                      ItemTemplate="{StaticResource ImageItemTemplate}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel Orientation="Horizontal"/>
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </Border>
+            </Grid>
         </Grid>
 
-        <!-- Popup внутри Grid — не считается отдельным ребёнком Window -->
+        <!-- Слой вспышек: поверх всего, клики сквозь -->
+        <Grid x:Name="FlashLayer"
+              Panel.ZIndex="9999"
+              IsHitTestVisible="False"
+              Background="Transparent"/>
+
+        <!-- Alt-предпросмотр -->
         <Popup x:Name="PreviewPopup"
                Placement="Mouse"
                AllowsTransparency="True"

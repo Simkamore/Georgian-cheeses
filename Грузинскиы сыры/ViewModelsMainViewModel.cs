@@ -76,8 +76,12 @@ namespace Грузинский_сыры.ViewModels
             {
                 bool isFirst = (i == 0);
                 bool isLast = (i == Tiers.Count - 1);
-                Tiers[i].CornerRadius = new CornerRadius(isFirst ? 9 : 0, isFirst ? 9 : 0, isLast ? 9 : 0, isLast ? 9 : 0);
-                Tiers[i].BorderThickness = isLast ? new Thickness(0) : new Thickness(0, 0, 0, 1);
+                Tiers[i].CornerRadius = new CornerRadius(
+                    isFirst ? 9 : 0, isFirst ? 9 : 0,
+                    isLast ? 9 : 0, isLast ? 9 : 0);
+                Tiers[i].BorderThickness = isLast
+                    ? new System.Windows.Thickness(0)
+                    : new System.Windows.Thickness(0, 0, 0, 1);
             }
         }
 
@@ -111,8 +115,9 @@ namespace Грузинский_сыры.ViewModels
                 {
                     Label = tier.Label,
                     ColorHex = tier.Color.ToString(),
-                    SoundPath = tier.SoundPath,
-                    FlashImagePath = tier.FlashImagePath,
+                    SoundPaths = tier.GetSoundPaths().ToList(),
+                    FlashImagePaths = tier.GetFlashImagePaths().ToList(),
+                    UseDroppedImageAsFlash = tier.UseDroppedImageAsFlash,
                     ImagePaths = tier.Items.Select(i => i.FilePath).ToList()
                 });
             }
@@ -141,8 +146,20 @@ namespace Грузинский_сыры.ViewModels
                         Label = t.Label,
                         Color = ParseColor(t.ColorHex, Brushes.LightGray)
                     };
-                    if (!string.IsNullOrEmpty(t.SoundPath)) tier.SoundPath = t.SoundPath;
-                    if (!string.IsNullOrEmpty(t.FlashImagePath)) tier.FlashImagePath = t.FlashImagePath;
+
+                    var sounds = t.SoundPaths?.Where(p => !string.IsNullOrWhiteSpace(p)).ToList()
+                                 ?? new List<string>();
+                    if (sounds.Count == 0 && !string.IsNullOrWhiteSpace(t.SoundPath))
+                        sounds.Add(t.SoundPath);
+                    if (sounds.Count > 0) tier.SetSoundPaths(sounds);
+
+                    var flashes = t.FlashImagePaths?.Where(p => !string.IsNullOrWhiteSpace(p)).ToList()
+                                  ?? new List<string>();
+                    if (flashes.Count == 0 && !string.IsNullOrWhiteSpace(t.FlashImagePath))
+                        flashes.Add(t.FlashImagePath);
+                    if (flashes.Count > 0) tier.SetFlashImagePaths(flashes);
+
+                    if (t.UseDroppedImageAsFlash) tier.UseDroppedImageAsFlash = true;
 
                     foreach (var path in t.ImagePaths)
                         if (File.Exists(path)) tier.Items.Add(CreateDishImage(path));
@@ -188,8 +205,22 @@ namespace Грузинский_сыры.ViewModels
             tier.Items.Add(img);
             ImageMoved?.Invoke(this, new ImageMovedEventArgs(img, tier.Label));
 
-            foreach (var effect in tier.Effects)
-                EffectTriggered?.Invoke(this, new TierEffectEventArgs(effect, img));
+            var sound = tier.Effects.OfType<SoundEffect>().FirstOrDefault();
+            if (sound != null && sound.SoundPaths.Count > 0)
+                EffectTriggered?.Invoke(this, new TierEffectEventArgs(sound, img));
+
+            if (tier.UseDroppedImageAsFlash)
+            {
+                var dropped = tier.Effects.OfType<DroppedImageFlashEffect>().FirstOrDefault();
+                if (dropped != null)
+                    EffectTriggered?.Invoke(this, new TierEffectEventArgs(dropped, img));
+            }
+            else
+            {
+                var flash = tier.Effects.OfType<FlashEffect>().FirstOrDefault();
+                if (flash != null && flash.ImagePaths.Count > 0)
+                    EffectTriggered?.Invoke(this, new TierEffectEventArgs(flash, img));
+            }
         }
 
         public void MoveImageToPool(DishImage img)

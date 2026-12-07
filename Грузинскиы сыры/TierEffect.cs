@@ -1,4 +1,6 @@
-﻿namespace Грузинский_сыры.Models
+﻿using System.Collections.ObjectModel;
+
+namespace Грузинский_сыры.Models
 {
     public abstract class TierEffect
     {
@@ -7,13 +9,18 @@
 
     public class SoundEffect : TierEffect
     {
-        public string SoundPath { get; set; } = "";
+        public ObservableCollection<string> SoundPaths { get; } = new();
         public override string DisplayName => "Звук";
     }
 
     public class FlashEffect : TierEffect
     {
-        public string ImagePath { get; set; } = "";
-        public override string DisplayName => "Вспышка";
+        public ObservableCollection<string> ImagePaths { get; } = new();
+        public override string DisplayName => "Вспышка (своя картинка)";
+    }
+
+    public class DroppedImageFlashEffect : TierEffect
+    {
+        public override string DisplayName => "Вспышка (картинка из пула)";
     }
 }

@@ -1,4 +1,7 @@
-﻿using System.Collections.ObjectModel;
+﻿using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.IO;
 using System.Linq;
 using System.Windows;
 using System.Windows.Media;
@@ -23,51 +26,96 @@ namespace Грузинский_сыры.Models
         }
 
         public ObservableCollection<DishImage> Items { get; } = new();
-
         public ObservableCollection<TierEffect> Effects { get; } = new();
 
-        public string SoundPath
+        // ===== Звук =====
+
+        public void SetSoundPaths(IEnumerable<string> paths)
         {
-            get => Effects.OfType<SoundEffect>().FirstOrDefault()?.SoundPath ?? "";
-            set
+            var list = paths?.Where(p => !string.IsNullOrWhiteSpace(p)).ToList() ?? new List<string>();
+            var existing = Effects.OfType<SoundEffect>().FirstOrDefault();
+
+            if (list.Count == 0)
             {
-                var existing = Effects.OfType<SoundEffect>().FirstOrDefault();
-                if (string.IsNullOrEmpty(value))
+                if (existing != null) Effects.Remove(existing);
+            }
+            else
+            {
+                if (existing == null)
                 {
-                    if (existing != null) Effects.Remove(existing);
+                    existing = new SoundEffect();
+                    Effects.Add(existing);
                 }
-                else
-                {
-                    if (existing == null)
-                    {
-                        existing = new SoundEffect();
-                        Effects.Add(existing);
-                    }
-                    existing.SoundPath = value;
-                }
-                OnPropertyChanged();
+                existing.SoundPaths.Clear();
+                foreach (var p in list) existing.SoundPaths.Add(p);
+            }
+
+            OnPropertyChanged(nameof(SoundPathsDisplay));
+        }
+
+        public IReadOnlyList<string> GetSoundPaths()
+            => Effects.OfType<SoundEffect>().FirstOrDefault()?.SoundPaths.ToList()
+               ?? (IReadOnlyList<string>)new List<string>();
+
+        public string SoundPathsDisplay
+        {
+            get
+            {
+                var list = GetSoundPaths();
+                if (list.Count == 0) return "";
+                if (list.Count == 1) return Path.GetFileName(list[0]);
+                return $"{list.Count} файлов";
             }
         }
 
-        public string FlashImagePath
+        // ===== Вспышка =====
+
+        public void SetFlashImagePaths(IEnumerable<string> paths)
         {
-            get => Effects.OfType<FlashEffect>().FirstOrDefault()?.ImagePath ?? "";
+            var list = paths?.Where(p => !string.IsNullOrWhiteSpace(p)).ToList() ?? new List<string>();
+            var existing = Effects.OfType<FlashEffect>().FirstOrDefault();
+
+            if (list.Count == 0)
+            {
+                if (existing != null) Effects.Remove(existing);
+            }
+            else
+            {
+                if (existing == null)
+                {
+                    existing = new FlashEffect();
+                    Effects.Add(existing);
+                }
+                existing.ImagePaths.Clear();
+                foreach (var p in list) existing.ImagePaths.Add(p);
+            }
+
+            OnPropertyChanged(nameof(FlashImagePathsDisplay));
+        }
+
+        public IReadOnlyList<string> GetFlashImagePaths()
+            => Effects.OfType<FlashEffect>().FirstOrDefault()?.ImagePaths.ToList()
+               ?? (IReadOnlyList<string>)new List<string>();
+
+        public string FlashImagePathsDisplay
+        {
+            get
+            {
+                var list = GetFlashImagePaths();
+                if (list.Count == 0) return "";
+                if (list.Count == 1) return Path.GetFileName(list[0]);
+                return $"{list.Count} файлов";
+            }
+        }
+
+        public bool UseDroppedImageAsFlash
+        {
+            get => Effects.OfType<DroppedImageFlashEffect>().Any();
             set
             {
-                var existing = Effects.OfType<FlashEffect>().FirstOrDefault();
-                if (string.IsNullOrEmpty(value))
-                {
-                    if (existing != null) Effects.Remove(existing);
-                }
-                else
-                {
-                    if (existing == null)
-                    {
-                        existing = new FlashEffect();
-                        Effects.Add(existing);
-                    }
-                    existing.ImagePath = value;
-                }
+                var existing = Effects.OfType<DroppedImageFlashEffect>().FirstOrDefault();
+                if (value && existing == null) Effects.Add(new DroppedImageFlashEffect());
+                if (!value && existing != null) Effects.Remove(existing);
                 OnPropertyChanged();
             }
         }

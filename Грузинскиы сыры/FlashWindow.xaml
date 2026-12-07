@@ -4,11 +4,18 @@
         WindowStyle="None"
         AllowsTransparency="True"
         Background="Transparent"
-        WindowState="Maximized"
+        WindowStartupLocation="Manual"
+        Left="{x:Static SystemParameters.VirtualScreenLeft}"
+        Top="{x:Static SystemParameters.VirtualScreenTop}"
+        Width="{x:Static SystemParameters.VirtualScreenWidth}"
+        Height="{x:Static SystemParameters.VirtualScreenHeight}"
         ShowInTaskbar="False"
+        ShowActivated="False"
+        Focusable="False"
         Topmost="True"
-        IsHitTestVisible="False">
-    <Grid Background="#00000000">
-        <Image x:Name="FlashImage" Stretch="Uniform" Opacity="0.65"/>
+        IsHitTestVisible="False"
+        ResizeMode="NoResize">
+    <Grid Background="Transparent">
+        <Image x:Name="FlashImage" Stretch="Uniform"/>
     </Grid>
 </Window>
