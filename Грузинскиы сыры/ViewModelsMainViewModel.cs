@@ -20,6 +20,7 @@ namespace Грузинский_сыры.ViewModels
         private readonly string _savePath = "tierlist_save.json";
 
         public event EventHandler<ImageMovedEventArgs>? ImageMoved;
+        public event EventHandler<TierEffectEventArgs>? EffectTriggered;
 
         public ObservableCollection<DishImage> Pool { get; } = new();
         public ObservableCollection<Tier> Tiers { get; } = new();
@@ -42,10 +43,8 @@ namespace Грузинский_сыры.ViewModels
         public MainViewModel()
         {
             _saver = new JsonSaver();
-
             AddTierCommand = new RelayCommand(_ => AddTier());
             DeleteTierCommand = new RelayCommand(DeleteTier);
-
             LoadData();
         }
 
@@ -60,8 +59,7 @@ namespace Грузинский_сыры.ViewModels
         {
             if (param is not Tier tier) return;
 
-            var imagesToReturn = tier.Items.ToList();
-            foreach (var img in imagesToReturn)
+            foreach (var img in tier.Items.ToList())
             {
                 tier.Items.Remove(img);
                 Pool.Add(img);
@@ -83,11 +81,9 @@ namespace Грузинский_сыры.ViewModels
             }
         }
 
-        // Сброс до стандартных тиров S/A/B/C/D. Картинки из тиров возвращаются в пул.
         public void ResetToDefault()
         {
-            var inTiers = Tiers.SelectMany(t => t.Items).ToList();
-            foreach (var img in inTiers)
+            foreach (var img in Tiers.SelectMany(t => t.Items).ToList())
             {
                 RemoveFromAll(img);
                 Pool.Add(img);
@@ -111,14 +107,14 @@ namespace Грузинский_сыры.ViewModels
 
             foreach (var tier in Tiers)
             {
-                var tierDto = new TierDto
+                dto.Tiers.Add(new TierDto
                 {
                     Label = tier.Label,
                     ColorHex = tier.Color.ToString(),
-                    IsFavorite = tier.IsFavorite,
+                    SoundPath = tier.SoundPath,
+                    FlashImagePath = tier.FlashImagePath,
                     ImagePaths = tier.Items.Select(i => i.FilePath).ToList()
-                };
-                dto.Tiers.Add(tierDto);
+                });
             }
 
             _saver.Save(dto, _savePath);
@@ -138,45 +134,38 @@ namespace Грузинский_сыры.ViewModels
             }
             else
             {
-                foreach (var tierDto in dto.Tiers)
+                foreach (var t in dto.Tiers)
                 {
                     var tier = new Tier
                     {
-                        Label = tierDto.Label,
-                        Color = ParseColor(tierDto.ColorHex, Brushes.LightGray),
-                        IsFavorite = tierDto.IsFavorite
+                        Label = t.Label,
+                        Color = ParseColor(t.ColorHex, Brushes.LightGray)
                     };
+                    if (!string.IsNullOrEmpty(t.SoundPath)) tier.SoundPath = t.SoundPath;
+                    if (!string.IsNullOrEmpty(t.FlashImagePath)) tier.FlashImagePath = t.FlashImagePath;
 
-                    foreach (var path in tierDto.ImagePaths)
-                    {
+                    foreach (var path in t.ImagePaths)
                         if (File.Exists(path)) tier.Items.Add(CreateDishImage(path));
-                    }
+
                     Tiers.Add(tier);
                 }
             }
 
             foreach (var path in dto.PoolPaths)
-            {
                 if (File.Exists(path)) Pool.Add(CreateDishImage(path));
-            }
 
             UpdateTierLayout();
             OnPropertyChanged(nameof(TotalImages));
         }
 
-        // Безопасный парсинг цвета: невалидная строка в JSON не уронит приложение
         private static Brush ParseColor(string? hex, Brush fallback)
         {
             if (string.IsNullOrWhiteSpace(hex)) return fallback;
             try
             {
-                var brush = new BrushConverter().ConvertFromString(hex) as Brush;
-                return brush ?? fallback;
+                return new BrushConverter().ConvertFromString(hex) as Brush ?? fallback;
             }
-            catch
-            {
-                return fallback;
-            }
+            catch { return fallback; }
         }
 
         public int LoadFiles(IEnumerable<string> paths)
@@ -198,6 +187,9 @@ namespace Грузинский_сыры.ViewModels
             RemoveFromAll(img);
             tier.Items.Add(img);
             ImageMoved?.Invoke(this, new ImageMovedEventArgs(img, tier.Label));
+
+            foreach (var effect in tier.Effects)
+                EffectTriggered?.Invoke(this, new TierEffectEventArgs(effect, img));
         }
 
         public void MoveImageToPool(DishImage img)
@@ -216,8 +208,7 @@ namespace Грузинский_сыры.ViewModels
 
         public void ClearTiers()
         {
-            var inTiers = Tiers.SelectMany(t => t.Items).ToList();
-            foreach (var img in inTiers)
+            foreach (var img in Tiers.SelectMany(t => t.Items).ToList())
             {
                 RemoveFromAll(img);
                 Pool.Add(img);
@@ -237,15 +228,12 @@ namespace Грузинский_сыры.ViewModels
             foreach (var t in Tiers) t.Items.Remove(img);
         }
 
-        private DishImage CreateDishImage(string path)
+        private DishImage CreateDishImage(string path) => new DishImage
         {
-            return new DishImage
-            {
-                FilePath = path,
-                FileName = Path.GetFileName(path),
-                Image = LoadBitmap(path)
-            };
-        }
+            FilePath = path,
+            FileName = Path.GetFileName(path),
+            Image = LoadBitmap(path)
+        };
 
         private static BitmapImage? LoadBitmap(string path)
         {

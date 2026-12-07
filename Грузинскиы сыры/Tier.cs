@@ -1,4 +1,5 @@
 ﻿using System.Collections.ObjectModel;
+using System.Linq;
 using System.Windows;
 using System.Windows.Media;
 using Грузинский_сыры.Helpers;
@@ -21,14 +22,55 @@ namespace Грузинский_сыры.Models
             set { _color = value; OnPropertyChanged(); }
         }
 
-        private bool _isFavorite;
-        public bool IsFavorite
+        public ObservableCollection<DishImage> Items { get; } = new();
+
+        public ObservableCollection<TierEffect> Effects { get; } = new();
+
+        public string SoundPath
         {
-            get => _isFavorite;
-            set { _isFavorite = value; OnPropertyChanged(); }
+            get => Effects.OfType<SoundEffect>().FirstOrDefault()?.SoundPath ?? "";
+            set
+            {
+                var existing = Effects.OfType<SoundEffect>().FirstOrDefault();
+                if (string.IsNullOrEmpty(value))
+                {
+                    if (existing != null) Effects.Remove(existing);
+                }
+                else
+                {
+                    if (existing == null)
+                    {
+                        existing = new SoundEffect();
+                        Effects.Add(existing);
+                    }
+                    existing.SoundPath = value;
+                }
+                OnPropertyChanged();
+            }
         }
 
-        public ObservableCollection<DishImage> Items { get; } = new();
+        public string FlashImagePath
+        {
+            get => Effects.OfType<FlashEffect>().FirstOrDefault()?.ImagePath ?? "";
+            set
+            {
+                var existing = Effects.OfType<FlashEffect>().FirstOrDefault();
+                if (string.IsNullOrEmpty(value))
+                {
+                    if (existing != null) Effects.Remove(existing);
+                }
+                else
+                {
+                    if (existing == null)
+                    {
+                        existing = new FlashEffect();
+                        Effects.Add(existing);
+                    }
+                    existing.ImagePath = value;
+                }
+                OnPropertyChanged();
+            }
+        }
 
         private CornerRadius _cornerRadius = new CornerRadius(0);
         public CornerRadius CornerRadius

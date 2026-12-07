@@ -1,7 +1,7 @@
 ﻿<Window x:Class="Грузинский_сыры.TierEditorWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Редактор тиров" Height="400" Width="500"
+        Title="Редактор тиров" Height="400" Width="560"
         WindowStartupLocation="CenterOwner">
     <Grid Margin="10">
         <Grid.RowDefinitions>
@@ -9,23 +9,13 @@
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <DataGrid Grid.Row="0" ItemsSource="{Binding Tiers}" AutoGenerateColumns="False" CanUserAddRows="False" HeadersVisibility="Column">
+        <DataGrid Grid.Row="0" ItemsSource="{Binding Tiers}" AutoGenerateColumns="False"
+                  CanUserAddRows="False" HeadersVisibility="Column">
             <DataGrid.Columns>
-                <!-- Переименование -->
-                <DataGridTextColumn Header="Название" Binding="{Binding Label, UpdateSourceTrigger=PropertyChanged}" Width="100"/>
-                <!-- Добавление в избранное -->
-                <DataGridTemplateColumn Header="⭐" Width="40">
-                    <DataGridTemplateColumn.CellTemplate>
-                        <DataTemplate>
-                            <CheckBox IsChecked="{Binding IsFavorite, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}" 
-                                      HorizontalAlignment="Center" 
-                                      VerticalAlignment="Center"/>
-                        </DataTemplate>
-                    </DataGridTemplateColumn.CellTemplate>
-                </DataGridTemplateColumn>
+                <DataGridTextColumn Header="Название"
+                                    Binding="{Binding Label, UpdateSourceTrigger=PropertyChanged}"
+                                    Width="120"/>
 
-                <!-- Смена цвета -->
-                <!-- Смена цвета -->
                 <DataGridTemplateColumn Header="Цвет" Width="120">
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
@@ -34,8 +24,8 @@
                                       Width="80" Margin="2" VerticalAlignment="Center">
                                 <ComboBox.ItemTemplate>
                                     <DataTemplate>
-                                        <!-- Красивый квадратик цвета вместо текста -->
-                                        <Border Width="30" Height="20" Background="{Binding}" CornerRadius="4" BorderBrush="#DDD" BorderThickness="1"/>
+                                        <Border Width="30" Height="20" Background="{Binding}"
+                                                CornerRadius="4" BorderBrush="#DDD" BorderThickness="1"/>
                                     </DataTemplate>
                                 </ComboBox.ItemTemplate>
                             </ComboBox>
@@ -43,11 +33,22 @@
                     </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
 
-                <!-- Удаление -->
+                <DataGridTemplateColumn Header="Эффекты" Width="120">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <Button Content="Настроить"
+                                    Click="EditTierSettings_Click"
+                                    Tag="{Binding}"
+                                    Padding="8,4"
+                                    Margin="2"/>
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+
                 <DataGridTemplateColumn Header="Действие" Width="100">
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
-                            <Button Content="Удалить" 
+                            <Button Content="Удалить"
                                     Command="{Binding DataContext.DeleteTierCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                     CommandParameter="{Binding}"/>
                         </DataTemplate>
@@ -57,7 +58,7 @@
         </DataGrid>
 
         <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
-            <Button Content="+ Добавить тир" Command="{Binding AddTierCommand}" Width="120" Padding="5" Margin="0,0,10,0"/>
+            <Button Content="+ Добавить тир" Command="{Binding AddTierCommand}" Width="130" Padding="5" Margin="0,0,10,0"/>
             <Button Content="Закрыть" Click="Close_Click" Width="100" Padding="5"/>
         </StackPanel>
     </Grid>

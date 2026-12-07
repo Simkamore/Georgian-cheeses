@@ -4,7 +4,8 @@
         Title="Тир-лист грузинской кухни"
         Height="780" Width="1050"
         MinHeight="500" MinWidth="600"
-        Background="#F4F5F7">
+        Background="#F4F5F7"
+        PreviewKeyUp="Window_PreviewKeyUp">
 
     <Window.Resources>
         <DataTemplate x:Key="ImageItemTemplate">
@@ -14,7 +15,8 @@
                     Background="White"
                     MouseLeftButtonDown="Image_MouseLeftButtonDown"
                     MouseMove="Image_MouseMove"
-                    MouseLeftButtonUp="Image_MouseLeftButtonUp">
+                    MouseLeftButtonUp="Image_MouseLeftButtonUp"
+                    MouseLeave="Image_MouseLeave">
                 <Border.Effect>
                     <DropShadowEffect Color="#000" Opacity="0.15" BlurRadius="6" ShadowDepth="1"/>
                 </Border.Effect>
@@ -102,14 +104,12 @@
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
-        <!-- Тулбар -->
         <Grid Grid.Row="0" Margin="0,0,0,16">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="Auto"/>
-                <!-- Новая колонка для кнопки редактора -->
                 <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
 
@@ -125,7 +125,6 @@
                        Foreground="#777"
                        Text="{Binding TotalImages, StringFormat=Загружено картинок: {0}}"/>
 
-            <!-- Корзина: подсветка при наведении drag -->
             <Border Grid.Column="2"
                     x:Name="TrashBorder"
                     AllowDrop="True"
@@ -140,14 +139,11 @@
                     BorderThickness="1"
                     ToolTip="Перетащите сюда, чтобы удалить">
                 <TextBlock x:Name="TrashIconText"
-                           Text="🗑"
-                           FontSize="18"
+                           Text="🗑" FontSize="18"
                            Foreground="#E57373"
-                           HorizontalAlignment="Center"
-                           VerticalAlignment="Center"/>
+                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Border>
 
-            <!-- НОВАЯ КНОПКА: Редактор тиров -->
             <Button Grid.Column="3"
                     Content="✏️"
                     Style="{StaticResource IconButton}"
@@ -155,7 +151,6 @@
                     ToolTip="Редактор тиров"
                     Margin="0,0,8,0"/>
 
-            <!-- Кнопка настроек (сдвинулась в 4-ю колонку) -->
             <Button Grid.Column="4"
                     Content="⚙"
                     Style="{StaticResource IconButton}"
@@ -163,14 +158,12 @@
                     ToolTip="Настройки"/>
         </Grid>
 
-        <!-- Контент: тиры и пул -->
         <Grid Grid.Row="1">
             <Grid.RowDefinitions>
                 <RowDefinition Height="2*" MinHeight="80"/>
                 <RowDefinition Height="1*" MinHeight="110"/>
             </Grid.RowDefinitions>
 
-            <!-- Тиры -->
             <Border Grid.Row="0"
                     Background="White"
                     CornerRadius="10"
@@ -190,38 +183,25 @@
                                         Drop="Tier_Drop"
                                         Background="{Binding Color}"
                                         BorderBrush="#00000022"
-                                        BorderThickness="0,0,0,1"
+                                        BorderThickness="{Binding BorderThickness}"
+                                        CornerRadius="{Binding CornerRadius}"
                                         MinHeight="80">
                                     <DockPanel>
                                         <Border DockPanel.Dock="Left"
-                                                MinWidth="80"
-                                                MaxWidth="200"
+                                                Width="110"
                                                 Background="#33000000">
-                                            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="5">
-
-                                                <!-- Звездочка: видна только если IsFavorite == true -->
-                                                <TextBlock Text="⭐" FontSize="20" HorizontalAlignment="Center" Margin="0,0,0,2">
-                                                    <TextBlock.Style>
-                                                        <Style TargetType="TextBlock">
-                                                            <Setter Property="Visibility" Value="Collapsed"/>
-                                                            <Style.Triggers>
-                                                                <DataTrigger Binding="{Binding IsFavorite}" Value="True">
-                                                                    <Setter Property="Visibility" Value="Visible"/>
-                                                                </DataTrigger>
-                                                            </Style.Triggers>
-                                                        </Style>
-                                                    </TextBlock.Style>
-                                                </TextBlock>
-
-                                                <!-- Текст названия тира -->
+                                            <Viewbox Stretch="Uniform"
+                                                     StretchDirection="DownOnly"
+                                                     Margin="6,4"
+                                                     VerticalAlignment="Center">
                                                 <TextBlock Text="{Binding Label}"
-                                                           FontSize="24"
+                                                           FontSize="22"
                                                            FontWeight="Bold"
                                                            Foreground="#222"
                                                            TextWrapping="Wrap"
                                                            TextAlignment="Center"
-                                                           HorizontalAlignment="Center"/>
-                                            </StackPanel>
+                                                           MaxWidth="100"/>
+                                            </Viewbox>
                                         </Border>
                                         <ItemsControl ItemsSource="{Binding Items}"
                                                       ItemTemplate="{StaticResource ImageItemTemplate}"
@@ -240,7 +220,6 @@
                 </ScrollViewer>
             </Border>
 
-            <!-- Пул -->
             <Border Grid.Row="1"
                     AllowDrop="True"
                     DragOver="Pool_DragOver"
@@ -266,5 +245,23 @@
                 </ScrollViewer>
             </Border>
         </Grid>
+
+        <!-- Popup внутри Grid — не считается отдельным ребёнком Window -->
+        <Popup x:Name="PreviewPopup"
+               Placement="Mouse"
+               AllowsTransparency="True"
+               StaysOpen="True"
+               IsHitTestVisible="False"
+               HorizontalOffset="20"
+               VerticalOffset="20">
+            <Border Background="White" CornerRadius="8" Padding="6">
+                <Border.Effect>
+                    <DropShadowEffect Color="#000" Opacity="0.3" BlurRadius="14" ShadowDepth="4"/>
+                </Border.Effect>
+                <Image x:Name="PreviewImage"
+                       MaxWidth="320" MaxHeight="320"
+                       Stretch="Uniform"/>
+            </Border>
+        </Popup>
     </Grid>
 </Window>
