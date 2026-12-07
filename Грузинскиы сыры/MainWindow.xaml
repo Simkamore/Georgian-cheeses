@@ -114,6 +114,7 @@
                     <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
 
                 <Button Grid.Column="0"
@@ -149,13 +150,23 @@
                 </Border>
 
                 <Button Grid.Column="3"
+                        Style="{StaticResource IconButton}"
+                        Click="ReturnAllToPool_Click"
+                        ToolTip="Вернуть все картинки в пул"
+                        Margin="0,0,8,0">
+                    <Viewbox Width="24" Height="24">
+                        <TextBlock Text="↻" FontSize="26" FontWeight="Bold"/>
+                    </Viewbox>
+                </Button>
+
+                <Button Grid.Column="4"
                         Content="✏️"
                         Style="{StaticResource IconButton}"
                         Click="EditTiers_Click"
                         ToolTip="Редактор тиров"
                         Margin="0,0,8,0"/>
 
-                <Button Grid.Column="4"
+                <Button Grid.Column="5"
                         Content="⚙"
                         Style="{StaticResource IconButton}"
                         Click="Settings_Click"
@@ -251,13 +262,11 @@
             </Grid>
         </Grid>
 
-        <!-- Слой вспышек: поверх всего, клики сквозь -->
         <Grid x:Name="FlashLayer"
               Panel.ZIndex="9999"
               IsHitTestVisible="False"
               Background="Transparent"/>
 
-        <!-- Alt-предпросмотр -->
         <Popup x:Name="PreviewPopup"
                Placement="Mouse"
                AllowsTransparency="True"

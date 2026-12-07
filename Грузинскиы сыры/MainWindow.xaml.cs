@@ -121,7 +121,7 @@ namespace Грузинский_сыры
                 0.65, KeyTime.FromTimeSpan(TimeSpan.FromSeconds(0.2))));
             anim.KeyFrames.Add(new EasingDoubleKeyFrame(
                 0,
-                KeyTime.FromTimeSpan(TimeSpan.FromSeconds(1.5)),
+                KeyTime.FromTimeSpan(TimeSpan.FromSeconds(0.5)),
                 new QuadraticEase { EasingMode = EasingMode.EaseOut }));
             anim.Completed += (_, _) => FlashLayer.Children.Remove(img);
 
@@ -158,13 +158,18 @@ namespace Грузинский_сыры
             new TierEditorWindow(_viewModel) { Owner = this }.ShowDialog();
         }
 
-        // ===== Alt-предпросмотр =====
+        private void ReturnAllToPool_Click(object sender, RoutedEventArgs e)
+        {
+            _viewModel.ClearTiers();
+        }
+
+        // ===== Ctrl-предпросмотр =====
 
         private void Image_MouseEnter(object sender, MouseEventArgs e)
         {
             _hoveredImage = (sender as FrameworkElement)?.DataContext as DishImage;
-            bool altHeld = (Keyboard.Modifiers & ModifierKeys.Alt) == ModifierKeys.Alt;
-            if (altHeld && _hoveredImage?.Image != null)
+            bool ctrlHeld = (Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control;
+            if (ctrlHeld && _hoveredImage?.Image != null)
             {
                 PreviewImage.Source = _hoveredImage.Image;
                 PreviewPopup.IsOpen = true;
@@ -179,7 +184,7 @@ namespace Грузинский_сыры
 
         private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
         {
-            if (e.Key != Key.LeftAlt && e.Key != Key.RightAlt) return;
+            if (e.Key != Key.LeftCtrl && e.Key != Key.RightCtrl) return;
             if (_hoveredImage?.Image == null) return;
             PreviewImage.Source = _hoveredImage.Image;
             PreviewPopup.IsOpen = true;
@@ -187,7 +192,7 @@ namespace Грузинский_сыры
 
         private void Window_PreviewKeyUp(object sender, KeyEventArgs e)
         {
-            if (e.Key == Key.LeftAlt || e.Key == Key.RightAlt)
+            if (e.Key == Key.LeftCtrl || e.Key == Key.RightCtrl)
                 PreviewPopup.IsOpen = false;
         }
 
